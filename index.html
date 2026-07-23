@@ -6,9 +6,7 @@
     <title>Supplier Risk Map</title>
     <link
       rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIINfQfnjVnYfgGbBTB8cOM3ZXV8u0gyCwQ="
-      crossorigin=""
+      href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css"
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -19,7 +17,7 @@
           <span class="brand-mark" aria-hidden="true">SM</span>
           <div>
             <h1>Supplier Risk Map</h1>
-            <p>Network visibility, ownership, audits, and risk posture.</p>
+            <p>Supplier profile, capability, performance, cost, logistics, risk, and strategy.</p>
           </div>
         </div>
 
@@ -53,11 +51,11 @@
             </article>
             <article>
               <span id="criticalSites">0</span>
-              <p>Critical risk</p>
+              <p>Risk concerns</p>
             </article>
             <article>
               <span id="avgRisk">0</span>
-              <p>Avg score</p>
+              <p>Avg overall</p>
             </article>
           </section>
 
@@ -67,7 +65,7 @@
                 <circle cx="11" cy="11" r="7" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
-              <input id="searchInput" type="search" placeholder="Search suppliers, owners, regions" />
+              <input id="searchInput" type="search" placeholder="Search suppliers, contacts, regions" />
             </label>
 
             <div class="filter-grid">
@@ -78,13 +76,24 @@
                 </select>
               </label>
               <label>
-                Risk
+                Map color
+                <select id="scoreModeFilter">
+                  <option value="overall">Overall score</option>
+                  <option value="capability">Capability</option>
+                  <option value="performance">Performance</option>
+                  <option value="commercial">Commercial</option>
+                  <option value="logistics">Logistics</option>
+                  <option value="risk">Risk health</option>
+                  <option value="strategic">Strategic fit</option>
+                </select>
+              </label>
+              <label>
+                Band
                 <select id="riskFilter">
                   <option value="all">All</option>
-                  <option value="critical">Critical</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
+                  <option value="strong">Strong</option>
+                  <option value="watch">Watch</option>
+                  <option value="concern">Concern</option>
                 </select>
               </label>
             </div>
@@ -106,11 +115,17 @@
 
         <section class="map-stage" aria-label="Supplier map">
           <div id="map"></div>
+          <div class="map-actions" aria-label="Map tools">
+            <button class="icon-button" id="fitMapButton" type="button" title="Fit network" aria-label="Fit network">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+              </svg>
+            </button>
+          </div>
           <div class="map-legend" aria-label="Risk legend">
-            <span><i class="dot critical"></i>Critical</span>
-            <span><i class="dot high"></i>High</span>
-            <span><i class="dot medium"></i>Medium</span>
-            <span><i class="dot low"></i>Low</span>
+            <span><i class="dot strong"></i>Strong</span>
+            <span><i class="dot watch"></i>Watch</span>
+            <span><i class="dot concern"></i>Concern</span>
           </div>
         </section>
 
@@ -128,25 +143,29 @@
               </button>
             </div>
 
-            <div class="tabs" role="tablist" aria-label="Detail sections">
-              <button class="tab-button active" type="button" data-tab="profile">Profile</button>
-              <button class="tab-button" type="button" data-tab="risk">Risk</button>
-              <button class="tab-button" type="button" data-tab="audits">Audits</button>
-            </div>
-
-            <section class="tab-panel active" data-panel="profile">
+            <section class="profile-panel" aria-label="Supplier profile">
               <label>
                 Partner name
                 <input name="name" required />
               </label>
               <label>
-                Type
+                Supplier type
                 <select name="type">
                   <option>Supplier</option>
                   <option>Manufacturer</option>
                   <option>Contract manufacturer</option>
                   <option>Logistics partner</option>
                   <option>Service partner</option>
+                </select>
+              </label>
+              <label>
+                Contract status
+                <select name="contractStatus">
+                  <option>Active</option>
+                  <option>Negotiating</option>
+                  <option>Expiring soon</option>
+                  <option>Expired</option>
+                  <option>Prospect</option>
                 </select>
               </label>
               <div class="two-col">
@@ -169,80 +188,52 @@
                   <input name="country" />
                 </label>
               </div>
+              <div class="two-col">
+                <label>
+                  Years as partner
+                  <input name="yearsAsPartner" type="number" min="0" step="1" />
+                </label>
+                <label>
+                  Primary contact
+                  <input name="primaryContact" />
+                </label>
+              </div>
               <label>
-                Owner
-                <input name="owner" />
+                Product categories
+                <textarea name="productCategories" rows="3"></textarea>
               </label>
               <label>
-                GSM partner
-                <input name="gsm" />
-              </label>
-              <label>
-                Background
-                <textarea name="background" rows="4"></textarea>
+                Manufacturing processes
+                <textarea name="manufacturingProcesses" rows="3"></textarea>
               </label>
             </section>
 
-            <section class="tab-panel" data-panel="risk">
+            <div class="tabs" role="tablist" aria-label="Detail sections">
+              <button class="tab-button active" type="button" data-tab="capability">Capability</button>
+              <button class="tab-button" type="button" data-tab="performance">Performance</button>
+              <button class="tab-button" type="button" data-tab="commercial">Commercial</button>
+              <button class="tab-button" type="button" data-tab="logistics">Logistics</button>
+              <button class="tab-button" type="button" data-tab="risk">Risk</button>
+              <button class="tab-button" type="button" data-tab="strategic">Strategic Fit</button>
+            </div>
+
+            <section class="score-panel" aria-label="Calculated scorecard">
               <div class="score-output">
                 <div>
                   <span id="riskScoreDisplay">0</span>
-                  <p>Composite score</p>
+                  <p>Overall supplier score</p>
                 </div>
-                <strong id="riskBandDisplay">Low</strong>
+                <strong id="riskBandDisplay">Watch</strong>
               </div>
-              <div class="slider-grid">
-                <label>
-                  Financial
-                  <input name="financialRisk" type="range" min="0" max="100" />
-                  <span data-output="financialRisk">0</span>
-                </label>
-                <label>
-                  Geopolitical
-                  <input name="geopoliticalRisk" type="range" min="0" max="100" />
-                  <span data-output="geopoliticalRisk">0</span>
-                </label>
-                <label>
-                  Quality
-                  <input name="qualityRisk" type="range" min="0" max="100" />
-                  <span data-output="qualityRisk">0</span>
-                </label>
-                <label>
-                  Delivery
-                  <input name="deliveryRisk" type="range" min="0" max="100" />
-                  <span data-output="deliveryRisk">0</span>
-                </label>
-              </div>
-              <label>
-                Qualitative signals
-                <textarea name="signals" rows="4"></textarea>
-              </label>
-              <label>
-                Mitigation notes
-                <textarea name="mitigation" rows="4"></textarea>
-              </label>
+              <div class="score-grid" id="scoreGrid"></div>
             </section>
 
-            <section class="tab-panel" data-panel="audits">
-              <div class="two-col">
-                <label>
-                  Last audit
-                  <input name="lastAudit" type="date" />
-                </label>
-                <label>
-                  Next audit
-                  <input name="nextAudit" type="date" />
-                </label>
-              </div>
-              <label>
-                Audit history
-                <textarea name="auditHistory" rows="5"></textarea>
-              </label>
-              <label>
-                Open actions
-                <textarea name="openActions" rows="4"></textarea>
-              </label>
-            </section>
+            <section class="tab-panel active" data-panel="capability"></section>
+            <section class="tab-panel" data-panel="performance"></section>
+            <section class="tab-panel" data-panel="commercial"></section>
+            <section class="tab-panel" data-panel="logistics"></section>
+            <section class="tab-panel" data-panel="risk"></section>
+            <section class="tab-panel" data-panel="strategic"></section>
 
             <div class="form-actions">
               <span id="saveState">Auto-saved locally</span>
@@ -259,11 +250,7 @@
       </main>
     </div>
 
-    <script
-      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      crossorigin=""
-    ></script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
