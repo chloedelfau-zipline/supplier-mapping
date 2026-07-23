@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Supplier Risk Map</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIINfQfnjVnYfgGbBTB8cOM3ZXV8u0gyCwQ="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">SM</span>
+          <div>
+            <h1>Supplier Risk Map</h1>
+            <p>Network visibility, ownership, audits, and risk posture.</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="icon-button" id="downloadCsvButton" type="button" title="Export CSV" aria-label="Export CSV">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+          </button>
+          <button class="icon-button" id="downloadJsonButton" type="button" title="Export JSON" aria-label="Export JSON">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6M9 15h1m4 0h1M10 18a3 3 0 0 0 4 0" />
+            </svg>
+          </button>
+          <label class="icon-button" title="Import CSV or JSON" aria-label="Import CSV or JSON">
+            <input id="importFileInput" type="file" accept=".csv,.json,application/json,text/csv" />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 21V9m0 0 4 4m-4-4-4 4M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2" />
+            </svg>
+          </label>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar" aria-label="Supplier controls">
+          <section class="summary-strip" aria-label="Risk summary">
+            <article>
+              <span id="totalSites">0</span>
+              <p>Total sites</p>
+            </article>
+            <article>
+              <span id="criticalSites">0</span>
+              <p>Critical risk</p>
+            </article>
+            <article>
+              <span id="avgRisk">0</span>
+              <p>Avg score</p>
+            </article>
+          </section>
+
+          <section class="filters" aria-label="Filters">
+            <label class="search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input id="searchInput" type="search" placeholder="Search suppliers, owners, regions" />
+            </label>
+
+            <div class="filter-grid">
+              <label>
+                Type
+                <select id="typeFilter">
+                  <option value="all">All</option>
+                </select>
+              </label>
+              <label>
+                Risk
+                <select id="riskFilter">
+                  <option value="all">All</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="list-panel" aria-label="Supplier list">
+            <div class="section-heading">
+              <h2>Network</h2>
+              <button class="text-button" id="addPartnerButton" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                Add
+              </button>
+            </div>
+            <div class="supplier-list" id="supplierList"></div>
+          </section>
+        </aside>
+
+        <section class="map-stage" aria-label="Supplier map">
+          <div id="map"></div>
+          <div class="map-legend" aria-label="Risk legend">
+            <span><i class="dot critical"></i>Critical</span>
+            <span><i class="dot high"></i>High</span>
+            <span><i class="dot medium"></i>Medium</span>
+            <span><i class="dot low"></i>Low</span>
+          </div>
+        </section>
+
+        <aside class="detail-panel" aria-label="Partner details">
+          <form id="detailForm">
+            <div class="detail-header">
+              <div>
+                <p id="recordStatus">Selected record</p>
+                <h2 id="detailTitle">Choose a partner</h2>
+              </div>
+              <button class="icon-button danger" id="deleteButton" type="button" title="Delete record" aria-label="Delete record">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6h18M8 6V4h8v2m-9 0 1 15h8l1-15" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Detail sections">
+              <button class="tab-button active" type="button" data-tab="profile">Profile</button>
+              <button class="tab-button" type="button" data-tab="risk">Risk</button>
+              <button class="tab-button" type="button" data-tab="audits">Audits</button>
+            </div>
+
+            <section class="tab-panel active" data-panel="profile">
+              <label>
+                Partner name
+                <input name="name" required />
+              </label>
+              <label>
+                Type
+                <select name="type">
+                  <option>Supplier</option>
+                  <option>Manufacturer</option>
+                  <option>Contract manufacturer</option>
+                  <option>Logistics partner</option>
+                  <option>Service partner</option>
+                </select>
+              </label>
+              <div class="two-col">
+                <label>
+                  Latitude
+                  <input name="lat" type="number" step="0.000001" required />
+                </label>
+                <label>
+                  Longitude
+                  <input name="lng" type="number" step="0.000001" required />
+                </label>
+              </div>
+              <div class="two-col">
+                <label>
+                  Region
+                  <input name="region" />
+                </label>
+                <label>
+                  Country
+                  <input name="country" />
+                </label>
+              </div>
+              <label>
+                Owner
+                <input name="owner" />
+              </label>
+              <label>
+                GSM partner
+                <input name="gsm" />
+              </label>
+              <label>
+                Background
+                <textarea name="background" rows="4"></textarea>
+              </label>
+            </section>
+
+            <section class="tab-panel" data-panel="risk">
+              <div class="score-output">
+                <div>
+                  <span id="riskScoreDisplay">0</span>
+                  <p>Composite score</p>
+                </div>
+                <strong id="riskBandDisplay">Low</strong>
+              </div>
+              <div class="slider-grid">
+                <label>
+                  Financial
+                  <input name="financialRisk" type="range" min="0" max="100" />
+                  <span data-output="financialRisk">0</span>
+                </label>
+                <label>
+                  Geopolitical
+                  <input name="geopoliticalRisk" type="range" min="0" max="100" />
+                  <span data-output="geopoliticalRisk">0</span>
+                </label>
+                <label>
+                  Quality
+                  <input name="qualityRisk" type="range" min="0" max="100" />
+                  <span data-output="qualityRisk">0</span>
+                </label>
+                <label>
+                  Delivery
+                  <input name="deliveryRisk" type="range" min="0" max="100" />
+                  <span data-output="deliveryRisk">0</span>
+                </label>
+              </div>
+              <label>
+                Qualitative signals
+                <textarea name="signals" rows="4"></textarea>
+              </label>
+              <label>
+                Mitigation notes
+                <textarea name="mitigation" rows="4"></textarea>
+              </label>
+            </section>
+
+            <section class="tab-panel" data-panel="audits">
+              <div class="two-col">
+                <label>
+                  Last audit
+                  <input name="lastAudit" type="date" />
+                </label>
+                <label>
+                  Next audit
+                  <input name="nextAudit" type="date" />
+                </label>
+              </div>
+              <label>
+                Audit history
+                <textarea name="auditHistory" rows="5"></textarea>
+              </label>
+              <label>
+                Open actions
+                <textarea name="openActions" rows="4"></textarea>
+              </label>
+            </section>
+
+            <div class="form-actions">
+              <span id="saveState">Auto-saved locally</span>
+              <button class="primary-button" type="submit">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
+                  <path d="M17 21v-8H7v8M7 3v5h8" />
+                </svg>
+                Save
+              </button>
+            </div>
+          </form>
+        </aside>
+      </main>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="app.js"></script>
+  </body>
+</html>
